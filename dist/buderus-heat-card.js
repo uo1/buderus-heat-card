@@ -2,7 +2,7 @@
  * Buderus Heat Card – kombiniertes Anlagenschema (Kessel, Heizkreis, Speicher, Solarthermie)
  * Reine Anzeige-Karte: Antippen öffnet nur das More-Info-Fenster, es werden keine Dienste aufgerufen.
  */
-const BHC_VERSION = "0.3.0";
+const BHC_VERSION = "0.4.0";
 
 const BHC_DEFAULT_ENTITIES = {
   outside: "",
@@ -24,6 +24,12 @@ const BHC_DEFAULT_ENTITIES = {
   mode: "",
   heater: "",
   heater_power: "",
+  hc2_flow: "",
+  hc2_flow_target: "",
+  hc2_pump: "",
+  hc2_pump_mod: "",
+  hc2_mixer: "",
+  hc2_mode: "",
 };
 
 const BHC_MODE_LABELS = { day: "Tag", night: "Nacht", nofrost: "Frostschutz", eco: "Eco", comfort: "Komfort" };
@@ -54,6 +60,9 @@ class BuderusHeatCard extends HTMLElement {
       animation: config.animation !== false,
       labels: config.labels || {},
       solar: config.solar,
+      hc2: config.hc2,
+      // Dokumentiert sind nur 0 (MM100/MM200/IPM) und -100 (MM10); andere Werte auf -100 normalisieren
+      hc2_mixer_min: config.hc2_mixer_min === 0 ? 0 : -100,
       entities: { ...BHC_DEFAULT_ENTITIES, ...(config.entities || {}) },
     };
     this._lastKey = null;
@@ -66,7 +75,7 @@ class BuderusHeatCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 7;
+    return this._hasHc2() ? 9 : 7;
   }
 
   getGridOptions() {
@@ -121,6 +130,21 @@ class BuderusHeatCard extends HTMLElement {
     const e = this._config.entities;
     return Boolean(e.heater || e.heater_power);
   }
+  // Farbe nach Mischerstellung: kalt (blau) über violett nach warm (rot); ohne Wert die Vorlauftemperatur-Farbe
+  _mixerColor(fallback) {
+    const v = this._num("hc2_mixer");
+    if (v === null) return fallback;
+    const min = this._config.hc2_mixer_min;
+    const t = Math.min(1, Math.max(0, (v - min) / (100 - min)));
+    const mix = (a, b) => Math.round(a + (b - a) * t);
+    return `rgb(${mix(59, 239)},${mix(130, 68)},${mix(246, 68)})`;
+  }
+  _hasHc2() {
+    if (this._config.hc2 === false) return false;
+    if (this._config.hc2 === true) return true;
+    const e = this._config.entities;
+    return Boolean(e.hc2_flow || e.hc2_flow_target || e.hc2_pump || e.hc2_pump_mod || e.hc2_mixer || e.hc2_mode);
+  }
   _heaterOn() {
     if (this._config.entities.heater) return this._on("heater");
     const p = this._num("heater_power");
@@ -169,9 +193,10 @@ class BuderusHeatCard extends HTMLElement {
     </g>`;
   }
 
-  _pipe(d, hot, active) {
+  _pipe(d, hot, active, color) {
     const anim = active && this._config.animation ? " flow" : "";
-    return `<path d="${d}" class="pipe ${hot ? "hot" : "cold"} ${active ? "on" : "off"}${anim}"/>`;
+    const style = active && color ? ` style="stroke:${color}"` : "";
+    return `<path d="${d}" class="pipe ${hot ? "hot" : "cold"} ${active ? "on" : "off"}${anim}"${style}/>`;
   }
 
   _pump(cx, cy, key, active, dir = 0) {
@@ -179,6 +204,29 @@ class BuderusHeatCard extends HTMLElement {
     return `<g class="${id ? "click" : ""}" ${id ? `data-entity="${bhcEsc(id)}"` : ""} transform="translate(${cx},${cy})">
       <circle r="20" class="pump ${active ? "pump-on" : ""}"/>
       <g transform="rotate(${dir})"><path d="M -6 -11 L 11 0 L -6 11 Z" class="pump-arrow ${active ? "pump-arrow-on" : ""}"/></g>
+    </g>`;
+  }
+
+  // Dreiwegemischer: Ventilsymbol mit Stellmotor, Bypass von unten
+  _mixer(cx, cy, active) {
+    const id = this._config.entities.hc2_mixer;
+    return `<g class="${id ? "click" : ""}" ${id ? `data-entity="${bhcEsc(id)}"` : ""} transform="translate(${cx},${cy})">
+      <line y1="-20" y2="-30" class="actuator-stem"/>
+      <rect x="-10" y="-42" width="20" height="12" rx="4" class="actuator ${active ? "actuator-on" : ""}"/>
+      <circle r="20" class="pump ${active ? "pump-on" : ""}"/>
+      <path d="M -12 -8 L 0 0 L -12 8 Z M 12 -8 L 0 0 L 12 8 Z M -8 12 L 0 0 L 8 12 Z" class="pump-arrow ${active ? "pump-arrow-on" : ""}"/>
+    </g>`;
+  }
+
+  // Fußbodenheizung: Rohrschlange, Vorlauf oben links, Rücklauf unten links
+  _floorHeating(x, y, active, color) {
+    const e = this._config.entities;
+    const id = e.hc2_flow || e.hc2_pump || e.hc2_pump_mod || e.hc2_mixer;
+    const coil = `M ${x} ${y + 35} H ${x + 200} V ${y + 55} H ${x + 22} V ${y + 75} H ${x + 200} V ${y + 95} H ${x}`;
+    return `<g class="${id ? "click" : ""}" ${id ? `data-entity="${bhcEsc(id)}"` : ""}>
+      <rect x="${x}" y="${y}" width="220" height="122" rx="12" fill="url(#bhcMetal)" stroke="var(--bhc-stroke)" stroke-width="4"/>
+      <text x="${x + 110}" y="${y + 22}" class="hc-title">${bhcEsc(this._label("hc2_circuit", "Fußbodenheizung"))}</text>
+      ${this._pipe(coil, true, active, color)}
     </g>`;
   }
 
@@ -196,6 +244,17 @@ class BuderusHeatCard extends HTMLElement {
     const top = this._num("tank_top");
     const bottom = this._num("tank_bottom");
     const boilerT = this._num("boiler_temp");
+    const showHc2 = this._hasHc2();
+    const hc2PumpKey = e.hc2_pump ? "hc2_pump" : "hc2_pump_mod";
+    const hc2Pump = showHc2 && this._on(hc2PumpKey);
+    const hc2Idle = Boolean(e.hc2_pump || e.hc2_pump_mod) && !hc2Pump;
+    const hc2Flow = this._num("hc2_flow");
+    const hc2Target = this._num("hc2_flow_target");
+    const hc2Mode = this._st("hc2_mode");
+    // Bei geschlossenem Mischer zirkuliert HC2 nur im Bypass; dann führt der Kesselvorlauf nur, wenn der erste Heizkreis läuft
+    const hc2MixerPos = this._num("hc2_mixer");
+    const hc2TakesFromTrunk = hc2Pump && (hc2MixerPos === null || hc2MixerPos > this._config.hc2_mixer_min);
+    const trunkActive = heatPump || hc2TakesFromTrunk;
 
     const flame = burner
       ? `<g class="flame-anim"><path d="M145 405c0-22 14-38 30-50 18 12 28 30 28 49 0 22-14 36-29 36s-29-14-29-35z" fill="#f97316"/>
@@ -205,7 +264,7 @@ class BuderusHeatCard extends HTMLElement {
     const modeSt = this._st("mode");
     const modeTxt = modeSt ? BHC_MODE_LABELS[modeSt.state] || modeSt.state : "";
 
-    return `<svg viewBox="0 0 1000 645" xmlns="http://www.w3.org/2000/svg">
+    return `<svg viewBox="0 0 1000 ${showHc2 ? 860 : 645}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="bhcTank" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="${this._color(top)}" stop-opacity=".85"/>
@@ -217,6 +276,10 @@ class BuderusHeatCard extends HTMLElement {
         <linearGradient id="bhcMetal" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="var(--bhc-metal1)"/><stop offset="1" stop-color="var(--bhc-metal2)"/>
         </linearGradient>
+        <!-- Lücke im Rücklauf von Heizkreis 1, wo der Vorlauf von Heizkreis 2 ihn kreuzt -->
+        ${showHc2 ? `<mask id="bhcHop" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="860">
+          <rect width="1000" height="860" fill="#fff"/><rect x="309" y="560" width="22" height="30" fill="#000"/>
+        </mask>` : ""}
       </defs>
 
       <!-- Solarkreis: Kollektor -> Speicher unten (rechts) -->
@@ -228,8 +291,19 @@ class BuderusHeatCard extends HTMLElement {
       ${this._pipe("M 425 280 H 235", false, chargeActive)}
 
       <!-- Heizkreis: Kessel -> Heizkörper -->
-      ${this._pipe("M 235 400 H 320 V 540 H 760 V 400 H 790", true, heatPump)}
-      ${this._pipe("M 950 470 H 970 V 575 H 290 V 440 H 235", false, heatPump)}
+      ${showHc2
+        ? `${this._pipe("M 235 400 H 320 V 540", true, trunkActive)}
+           ${this._pipe("M 320 540 H 760 V 400 H 790", true, heatPump)}
+           <g mask="url(#bhcHop)">${this._pipe("M 950 470 H 970 V 575 H 290", false, heatPump)}</g>
+           ${this._pipe("M 290 575 V 440 H 235", false, trunkActive)}`
+        : `${this._pipe("M 235 400 H 320 V 540 H 760 V 400 H 790", true, heatPump)}
+           ${this._pipe("M 950 470 H 970 V 575 H 290 V 440 H 235", false, heatPump)}`}
+
+      <!-- Heizkreis 2: Abzweig -> Mischer -> Pumpe -> Fußbodenheizung -> Rücklauf (Bypass zum Mischer) -->
+      ${showHc2 ? `${this._pipe("M 320 540 V 690 H 410", true, hc2Pump)}
+        ${this._pipe("M 450 690 H 650", true, hc2Pump, this._mixerColor(this._color(hc2Flow)))}
+        ${this._pipe("M 650 750 H 290 V 575", false, hc2Pump)}
+        ${this._pipe("M 430 750 V 710", false, hc2Pump)}` : ""}
 
       <!-- Sonne + Kollektor -->
       ${showSolar ? `<g transform="translate(905,40)" class="${solarActive ? "sun-on" : "sun"}">
@@ -274,10 +348,14 @@ class BuderusHeatCard extends HTMLElement {
         </g>
       </g>
 
+      ${showHc2 ? this._floorHeating(650, 655, hc2Pump, this._color(hc2Flow)) : ""}
+
       <!-- Pumpen -->
       ${this._pump(330, 220, "charge_pump", chargeActive, 0)}
       ${this._pump(620, 540, "heating_pump", heatPump, 0)}
       ${showSolar ? this._pump(700, 300, "solar_pump", solarActive, -90) : ""}
+      ${showHc2 ? this._mixer(430, 690, hc2Pump) : ""}
+      ${showHc2 ? this._pump(560, 690, hc2PumpKey, hc2Pump, 0) : ""}
 
       <!-- Werte -->
       ${this._pill(110, 70, "outside", this._label("outside", "Außen"), this._temp("outside"), { color: this._color(this._num("outside")) })}
@@ -293,6 +371,12 @@ class BuderusHeatCard extends HTMLElement {
         : this._pill(870, 330, "flow", this._label("flow", "Vorlauf"), `${this._temp("flow")}${this._num("flow_target") !== null ? ` / ${Math.round(this._num("flow_target"))}°` : ""}`, { w: 150, color: this._color(this._num("flow")) })}
       ${this._pill(620, 615, "heating_pump_mod", this._label("heating_pump", "Heizkreispumpe"), heatPump ? `an · ${this._pct("heating_pump_mod")}` : "aus", { w: 140, active: heatPump, color: heatPump ? "#16a34a" : "var(--bhc-muted)" })}
       ${showHeater ? this._pill(352, 338, this._config.entities.heater ? "heater" : "heater_power", this._label("heater", "Heizstab"), heaterOn ? `an${this._power("heater_power") ? " · " + this._power("heater_power") : ""}` : "aus", { w: 128, active: heaterOn, color: heaterOn ? "#ea580c" : "var(--bhc-muted)" }) : ""}
+      ${showHc2 ? `${this._pill(430, 820, "hc2_mixer", this._label("hc2_mixer", "Mischer"), this._pct("hc2_mixer") || "–", { w: 120 })}
+        ${this._pill(560, 820, e.hc2_pump_mod ? "hc2_pump_mod" : "hc2_pump", this._label("hc2_pump", "FBH-Pumpe"), hc2Pump ? `an${this._pct("hc2_pump_mod") ? " · " + this._pct("hc2_pump_mod") : ""}` : "aus", { w: 120, active: hc2Pump, color: hc2Pump ? "#16a34a" : "var(--bhc-muted)" })}
+        ${hc2Idle
+          ? this._pill(730, 820, "hc2_flow", this._label("hc2_circuit", "Fußbodenheizung"), chargeActive ? "WW-Vorrang" : "aus", { w: 150, color: "var(--bhc-muted)" })
+          : this._pill(730, 820, "hc2_flow", this._label("hc2_flow", "Vorlauf FBH"), `${this._temp("hc2_flow")}${hc2Target !== null ? ` / ${Math.round(hc2Target)}°` : ""}`, { w: 150, color: this._color(hc2Flow) })}
+        ${this._pill(905, 820, "hc2_mode", this._label("hc2_mode", "Betriebsart FBH"), hc2Mode ? BHC_MODE_LABELS[hc2Mode.state] || hc2Mode.state : "–", { w: 140 })}` : ""}
     </svg>`;
   }
 
@@ -326,6 +410,10 @@ class BuderusHeatCard extends HTMLElement {
       .pump-on { stroke:#16a34a; }
       .pump-arrow { fill:var(--bhc-muted); }
       .pump-arrow-on { fill:#16a34a; }
+      .actuator { fill:var(--bhc-pill); stroke:var(--bhc-stroke); stroke-width:3; }
+      .actuator-on { stroke:#16a34a; }
+      .actuator-stem { stroke:var(--bhc-stroke); stroke-width:4; }
+      .hc-title { font:700 13px var(--paper-font-body1_-_font-family, Roboto, sans-serif); fill:var(--bhc-muted); text-anchor:middle; }
       .pill { fill:var(--bhc-pill); stroke:var(--bhc-off); stroke-width:1.5; }
       .pill-active { stroke:#16a34a; }
       .pill-label { font:600 12px var(--paper-font-body1_-_font-family, Roboto, sans-serif); fill:var(--bhc-muted); text-anchor:middle; }
@@ -395,6 +483,17 @@ const BHC_EDITOR_SECTIONS = [
     ],
   },
   {
+    id: "hc2", icon: "mdi:heat-wave", de: "Heizkreis 2 (Mischer / Fußbodenheizung)", en: "Heating circuit 2 (mixer / underfloor)",
+    entities: [
+      ["hc2_flow", BHC_NUM_DOMAINS, "Vorlauf Ist", "Flow temperature"],
+      ["hc2_flow_target", BHC_NUM_DOMAINS, "Vorlauf Soll", "Flow target"],
+      ["hc2_pump", BHC_ONOFF_DOMAINS, "Pumpe (an/aus)", "Pump (on/off)"],
+      ["hc2_pump_mod", BHC_NUM_DOMAINS, "Pumpe Modulation (%)", "Pump modulation (%)"],
+      ["hc2_mixer", BHC_NUM_DOMAINS, "Mischerstellung (%)", "Mixer position (%)"],
+      ["hc2_mode", ["sensor", "select", "input_select"], "Betriebsart (Tag/Nacht)", "Mode (day/night)"],
+    ],
+  },
+  {
     id: "dhw", icon: "mdi:water-thermometer", de: "Warmwasser", en: "Hot water",
     entities: [
       ["tank_top", BHC_NUM_DOMAINS, "Speicher oben", "Tank top"],
@@ -426,6 +525,8 @@ const BHC_LABEL_KEYS = [
   ["tank_top", "Speicher oben"], ["tank_bottom", "Speicher unten"], ["collector", "Kollektor"],
   ["solar_pump", "Solarpumpe"], ["flow", "Vorlauf"], ["circuit", "Heizkreis"],
   ["heating_pump", "Heizkreispumpe"], ["heater", "Heizstab"],
+  ["hc2_circuit", "Fußbodenheizung"], ["hc2_flow", "Vorlauf FBH"], ["hc2_pump", "FBH-Pumpe"], ["hc2_mixer", "Mischer"],
+  ["hc2_mode", "Betriebsart FBH"],
 ];
 
 class BuderusHeatCardEditor extends HTMLElement {
@@ -447,24 +548,23 @@ class BuderusHeatCardEditor extends HTMLElement {
 
   _schema() {
     const de = this._de();
+    const visibility = {
+      select: {
+        mode: "dropdown",
+        options: [
+          { value: "auto", label: de ? "Automatisch" : "Automatic" },
+          { value: "on", label: de ? "Immer anzeigen" : "Always show" },
+          { value: "off", label: de ? "Ausblenden" : "Hide" },
+        ],
+      },
+    };
     const general = {
       type: "grid",
       name: "",
       schema: [
         { name: "title", selector: { text: {} } },
-        {
-          name: "solar",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "auto", label: de ? "Automatisch" : "Automatic" },
-                { value: "on", label: de ? "Immer anzeigen" : "Always show" },
-                { value: "off", label: de ? "Ausblenden" : "Hide" },
-              ],
-            },
-          },
-        },
+        { name: "solar", selector: visibility },
+        { name: "hc2", selector: visibility },
         { name: "animation", selector: { boolean: {} } },
       ],
     };
@@ -474,7 +574,23 @@ class BuderusHeatCardEditor extends HTMLElement {
       title: de ? sec.de : sec.en,
       icon: sec.icon,
       expanded: sec.id === "boiler",
-      schema: sec.entities.map(([key, domains]) => ({ name: key, selector: { entity: { filter: { domain: domains } } } })),
+      schema: [
+        ...sec.entities.map(([key, domains]) => ({ name: key, selector: { entity: { filter: { domain: domains } } } })),
+        ...(sec.id === "hc2"
+          ? [{
+              name: "hc2_mixer_min",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [
+                    { value: "-100", label: "-100 … +100 % (MM10)" },
+                    { value: "0", label: "0 … 100 % (MM100, MM200, IPM)" },
+                  ],
+                },
+              },
+            }]
+          : []),
+      ],
     }));
     const labels = {
       type: "expandable",
@@ -490,6 +606,8 @@ class BuderusHeatCardEditor extends HTMLElement {
     const de = this._de();
     if (item.name === "title") return de ? "Titel (leer = keine Kopfzeile)" : "Title (empty = no header)";
     if (item.name === "solar") return de ? "Solarthermie anzeigen" : "Show solar thermal";
+    if (item.name === "hc2") return de ? "Heizkreis 2 (Mischer) anzeigen" : "Show heating circuit 2 (mixer)";
+    if (item.name === "hc2_mixer_min") return de ? "Wertebereich Mischerstellung (kalt … warm)" : "Mixer position range (cold … hot)";
     if (item.name === "animation") return de ? "Animierte Rohrströmung" : "Animated pipe flow";
     if (item.name.startsWith("label_")) {
       const entry = BHC_LABEL_KEYS.find(([key]) => `label_${key}` === item.name);
@@ -509,6 +627,8 @@ class BuderusHeatCardEditor extends HTMLElement {
       title: c.title ?? "Heizungsanlage",
       animation: c.animation !== false,
       solar: c.solar === true ? "on" : c.solar === false ? "off" : "auto",
+      hc2: c.hc2 === true ? "on" : c.hc2 === false ? "off" : "auto",
+      hc2_mixer_min: c.hc2_mixer_min === 0 ? "0" : "-100",
     };
     const ents = c.entities || {};
     for (const sec of BHC_EDITOR_SECTIONS) for (const [key] of sec.entities) if (ents[key]) data[key] = ents[key];
@@ -526,6 +646,11 @@ class BuderusHeatCardEditor extends HTMLElement {
     if (data.solar === "on") config.solar = true;
     else if (data.solar === "off") config.solar = false;
     else delete config.solar;
+    if (data.hc2 === "on") config.hc2 = true;
+    else if (data.hc2 === "off") config.hc2 = false;
+    else delete config.hc2;
+    if (data.hc2_mixer_min === "0") config.hc2_mixer_min = 0;
+    else delete config.hc2_mixer_min;
 
     const entities = {};
     for (const [key, value] of Object.entries(this._config.entities || {})) if (value) entities[key] = value;
