@@ -221,7 +221,7 @@ class BuderusHeatCard extends HTMLElement {
   // Fußbodenheizung: Rohrschlange, Vorlauf oben links, Rücklauf unten links
   _floorHeating(x, y, active, color) {
     const e = this._config.entities;
-    const id = e.hc2_flow || e.hc2_pump || e.hc2_pump_mod;
+    const id = e.hc2_flow || e.hc2_pump || e.hc2_pump_mod || e.hc2_mixer;
     const coil = `M ${x} ${y + 35} H ${x + 200} V ${y + 55} H ${x + 22} V ${y + 75} H ${x + 200} V ${y + 95} H ${x}`;
     return `<g class="${id ? "click" : ""}" ${id ? `data-entity="${bhcEsc(id)}"` : ""}>
       <rect x="${x}" y="${y}" width="220" height="122" rx="12" fill="url(#bhcMetal)" stroke="var(--bhc-stroke)" stroke-width="4"/>
