@@ -2,7 +2,7 @@
  * Buderus Heat Card – kombiniertes Anlagenschema (Kessel, Heizkreis, Speicher, Solarthermie)
  * Reine Anzeige-Karte: Antippen öffnet nur das More-Info-Fenster, es werden keine Dienste aufgerufen.
  */
-const BHC_VERSION = "0.3.0";
+const BHC_VERSION = "0.4.0";
 
 const BHC_DEFAULT_ENTITIES = {
   outside: "",
@@ -61,6 +61,7 @@ class BuderusHeatCard extends HTMLElement {
       labels: config.labels || {},
       solar: config.solar,
       hc2: config.hc2,
+      // Dokumentiert sind nur 0 (MM100/MM200/IPM) und -100 (MM10); andere Werte auf -100 normalisieren
       hc2_mixer_min: config.hc2_mixer_min === 0 ? 0 : -100,
       entities: { ...BHC_DEFAULT_ENTITIES, ...(config.entities || {}) },
     };
