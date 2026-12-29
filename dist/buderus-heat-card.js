@@ -250,8 +250,10 @@ class BuderusHeatCard extends HTMLElement {
     const hc2Flow = this._num("hc2_flow");
     const hc2Target = this._num("hc2_flow_target");
     const hc2Mode = this._st("hc2_mode");
-    // Kesselvorlauf bis zum Abzweig und Rücklauf ab der Einmündung führen beide Heizkreise
-    const trunkActive = heatPump || hc2Pump;
+    // Bei geschlossenem Mischer zirkuliert HC2 nur im Bypass; dann führt der Kesselvorlauf nur, wenn der erste Heizkreis läuft
+    const hc2MixerPos = this._num("hc2_mixer");
+    const hc2TakesFromTrunk = hc2Pump && (hc2MixerPos === null || hc2MixerPos > this._config.hc2_mixer_min);
+    const trunkActive = heatPump || hc2TakesFromTrunk;
 
     const flame = burner
       ? `<g class="flame-anim"><path d="M145 405c0-22 14-38 30-50 18 12 28 30 28 49 0 22-14 36-29 36s-29-14-29-35z" fill="#f97316"/>

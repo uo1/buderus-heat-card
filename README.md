@@ -121,7 +121,7 @@ Label keys: `outside`, `mode`, `burner`, `charge`, `tank_top`, `tank_bottom`, `c
 
 ### Second heating circuit with mixer
 
-For a mixed circuit such as underfloor heating (in EMS-ESP typically a mixer module MM100/MM200), set the `hc2_*` entities. The circuit branches off the boiler flow before the first heating circuit pump and runs through the mixer and its own pump; the boiler pipes shared by both circuits show flow while either pump runs. The pipe after the mixer is colored by the mixer position, from blue (fully cold) over purple to red (fully hot); without `hc2_mixer` it takes the color of the circuit 2 flow temperature, like the floor heating.
+For a mixed circuit such as underfloor heating (in EMS-ESP typically a mixer module MM100/MM200), set the `hc2_*` entities. The circuit branches off the boiler flow before the first heating circuit pump and runs through the mixer and its own pump; the boiler pipes shared by both circuits show flow while either pump runs — with the exception that when `hc2_mixer` reports the fully-closed position (pure bypass), the boiler trunk only flows if the first heating circuit's pump is running. The pipe after the mixer is colored by the mixer position, from blue (fully cold) over purple to red (fully hot); without `hc2_mixer` it takes the color of the circuit 2 flow temperature, like the floor heating.
 
 ```yaml
 entities:
