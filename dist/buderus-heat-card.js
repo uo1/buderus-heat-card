@@ -326,15 +326,15 @@ class BuderusHeatCard extends HTMLElement {
 
       <!-- Heizkreis: Kessel -> Heizkörper -->
       ${showHc2
-        ? `${this._pipe("M 235 400 H 320 V 540", true, trunkActive)}
-           ${this._pipe("M 320 540 H 760 V 440 H 820", true, heatPump)}
+        ? `${this._pipe("M 235 400 H 320 V 550", true, trunkActive)}
+           ${this._pipe("M 320 550 H 760 V 440 H 820", true, heatPump)}
            <g mask="url(#bhcHop)">${this._pipe("M 980 510 H 992 V 575 H 290", false, heatPump)}</g>
            ${this._pipe("M 290 575 V 440 H 235", false, trunkActive)}`
-        : `${this._pipe("M 235 400 H 320 V 540 H 760 V 440 H 820", true, heatPump)}
+        : `${this._pipe("M 235 400 H 320 V 550 H 760 V 440 H 820", true, heatPump)}
            ${this._pipe("M 980 510 H 992 V 575 H 290 V 440 H 235", false, heatPump)}`}
 
       <!-- Heizkreis 2: Abzweig -> Mischer -> Pumpe -> Fußbodenheizung -> Rücklauf (Bypass zum Mischer) -->
-      ${showHc2 ? `${this._pipe("M 320 540 V 690 H 410", true, hc2Pump)}
+      ${showHc2 ? `${this._pipe("M 320 550 V 690 H 410", true, hc2Pump)}
         ${this._pipe("M 450 690 H 650", true, hc2Pump, this._mixerColor(this._color(hc2Flow)))}
         ${this._pipe("M 650 750 H 290 V 575", false, hc2Pump)}
         ${this._pipe("M 430 750 V 710", false, hc2Pump)}` : ""}
@@ -384,7 +384,7 @@ class BuderusHeatCard extends HTMLElement {
 
       <!-- Pumpen -->
       ${this._pump(330, 220, "charge_pump", chargeActive, 0)}
-      ${this._pump(620, 540, "heating_pump", heatPump, 0)}
+      ${this._pump(620, 550, "heating_pump", heatPump, 0)}
       ${showSolar ? this._pump(795, 300, "solar_pump", solarActive, -90) : ""}
       ${showHc2 ? this._mixer(430, 690, hc2Pump) : ""}
       ${showHc2 ? this._pump(560, 690, hc2PumpKey, hc2Pump, 0) : ""}
@@ -397,12 +397,12 @@ class BuderusHeatCard extends HTMLElement {
       ${this._pill(150, 530, "burner_power", this._label("burner", "Brenner"), burner ? `an · ${this._pct("burner_power") || ""}` : "aus", { active: burner, color: burner ? "#ea580c" : "var(--bhc-muted)" })}
       ${this._pill(330, 155, "charge_pump", this._label("charge", "WW-Ladung"), chargeActive ? "aktiv" : "aus", { active: chargeActive, color: chargeActive ? "#16a34a" : "var(--bhc-muted)" })}
       ${this._pill(500, 70, "tank_top", this._label("tank_top", "Speicher oben"), this._temp("tank_top"), { w: 140, color: this._color(top) })}
-      ${this._pill(500, 520, "tank_bottom", this._label("tank_bottom", "Speicher unten"), this._temp("tank_bottom"), { w: 140, color: this._color(bottom) })}
+      ${this._pill(500, 515, "tank_bottom", this._label("tank_bottom", "Speicher unten"), this._temp("tank_bottom"), { w: 140, color: this._color(bottom) })}
       ${showSolar ? this._pill(900, 215, "collector", this._label("collector", "Kollektor"), this._temp("collector"), { color: this._color(this._num("collector")) }) : ""}
       ${showSolar ? this._pill(900, 268, "solar_pump_mod", this._label("solar_pump", "Solarpumpe"), solarActive ? `an · ${this._pct("solar_pump_mod")}` : "aus", { w: 120, active: solarActive, color: solarActive ? "#16a34a" : "var(--bhc-muted)" }) : ""}
       ${circuitIdle
-        ? this._pill(900, 370, "flow", this._label("circuit", "Heizkreis"), chargeActive ? "WW-Vorrang" : "aus", { w: 150, color: "var(--bhc-muted)" })
-        : this._pill(900, 370, "flow", this._label("flow", "Vorlauf"), `${this._temp("flow")}${this._num("flow_target") !== null ? ` / ${Math.round(this._num("flow_target"))}°` : ""}`, { w: 150, color: this._color(this._num("flow")) })}
+        ? this._pill(900, 355, "flow", this._label("circuit", "Heizkreis"), chargeActive ? "WW-Vorrang" : "aus", { w: 150, color: "var(--bhc-muted)" })
+        : this._pill(900, 355, "flow", this._label("flow", "Vorlauf"), `${this._temp("flow")}${this._num("flow_target") !== null ? ` / ${Math.round(this._num("flow_target"))}°` : ""}`, { w: 150, color: this._color(this._num("flow")) })}
       ${this._pill(620, 615, "heating_pump_mod", this._label("heating_pump", "Heizkreispumpe"), heatPump ? `an · ${this._pct("heating_pump_mod")}` : "aus", { w: 140, active: heatPump, color: heatPump ? "#16a34a" : "var(--bhc-muted)" })}
       ${showHeater ? this._pill(330, 338, this._config.entities.heater ? "heater" : "heater_power", this._label("heater", "Heizstab"), heaterOn ? `an${this._power("heater_power") ? " · " + this._power("heater_power") : ""}` : "aus", { w: 128, active: heaterOn, color: heaterOn ? "#ea580c" : "var(--bhc-muted)" }) : ""}
       ${showDhwCirc ? this._pill(650, 70, "dhw_circ_pump", this._label("dhw_circ", "WW-Zirkulation"), circPump ? `an${circModeTxt ? " · " + circModeTxt : ""}` : (circModeTxt || "aus"), { w: 130, active: circPump, color: circPump ? "#ef4444" : "var(--bhc-muted)" }) : ""}
