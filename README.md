@@ -4,21 +4,17 @@ Animated all-in-one heating schematic card for Home Assistant: boiler, heating c
 
 **Read-only by design:** tapping an element only opens the more-info dialog. The card never calls a service, so it cannot change anything on your heating system.
 
-![Active](images/preview-active.png)
+![Full setup, active](images/preview-active.png)
 
 ## Examples
 
-| Idle | Light theme |
-|---|---|
-| ![Idle](images/preview-idle.png) | ![Light theme](images/preview-light.png) |
+The full setup above shows every supported section active: boiler, heating circuit, second mixed circuit (underfloor heating), DHW tank with electric heater and circulation pump, and solar thermal.
 
-| Heating element in the tank | Without solar thermal |
-|---|---|
-| ![Heating element in the tank](images/preview-heater-tank.png) | ![Without solar thermal](images/preview-no-solar.png) |
+| Minimum setup | Idle | Light theme |
+|---|---|---|
+| ![Minimum setup](images/preview-minimum.png) | ![Full setup, all pumps off](images/preview-idle.png) | ![Full setup, light theme](images/preview-light.png) |
 
-| Second heating circuit with mixer (underfloor heating) |
-|---|
-| ![Second heating circuit with mixer](images/preview-hc2.png) |
+Minimum shows the bare-bones configuration — only boiler, heating circuit and tank top; every optional section is auto-hidden. Idle and Light theme both use the full configuration.
 
 ## Features
 
