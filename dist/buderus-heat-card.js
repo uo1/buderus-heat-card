@@ -30,6 +30,8 @@ const BHC_DEFAULT_ENTITIES = {
   hc2_pump_mod: "",
   hc2_mixer: "",
   hc2_mode: "",
+  dhw_circ_pump: "",
+  dhw_circ_mode: "",
 };
 
 const BHC_MODE_LABELS = { day: "Tag", night: "Nacht", nofrost: "Frostschutz", eco: "Eco", comfort: "Komfort" };
@@ -145,6 +147,10 @@ class BuderusHeatCard extends HTMLElement {
     const e = this._config.entities;
     return Boolean(e.hc2_flow || e.hc2_flow_target || e.hc2_pump || e.hc2_pump_mod || e.hc2_mixer || e.hc2_mode);
   }
+  _hasDhwCirc() {
+    const e = this._config.entities;
+    return Boolean(e.dhw_circ_pump || e.dhw_circ_mode);
+  }
   _heaterOn() {
     if (this._config.entities.heater) return this._on("heater");
     const p = this._num("heater_power");
@@ -230,6 +236,19 @@ class BuderusHeatCard extends HTMLElement {
     </g>`;
   }
 
+  // Zapfstelle: stilisierter Wasserhahn, Vorlauf tritt oben ein, Rücklauf verlässt rechts
+  _tap(cx, cy, active) {
+    const e = this._config.entities;
+    const id = e.dhw_circ_pump || e.dhw_circ_mode;
+    const spoutColor = active ? "#ef4444" : "var(--bhc-off)";
+    return `<g class="${id ? "click" : ""}" ${id ? `data-entity="${bhcEsc(id)}"` : ""} transform="translate(${cx},${cy})">
+      <rect x="-18" y="-10" width="36" height="24" rx="4" fill="url(#bhcMetal)" stroke="var(--bhc-stroke)" stroke-width="3"/>
+      <rect x="-4" y="-22" width="8" height="14" fill="var(--bhc-stroke)"/>
+      <path d="M 0 14 V 26 H 10 V 30" fill="none" stroke="${spoutColor}" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="10" cy="34" r="3" fill="${spoutColor}" opacity="${active ? 0.9 : 0.4}"/>
+    </g>`;
+  }
+
   _svg() {
     const e = this._config.entities;
     const burner = this._on("burner");
@@ -255,6 +274,10 @@ class BuderusHeatCard extends HTMLElement {
     const hc2MixerPos = this._num("hc2_mixer");
     const hc2TakesFromTrunk = hc2Pump && (hc2MixerPos === null || hc2MixerPos > this._config.hc2_mixer_min);
     const trunkActive = heatPump || hc2TakesFromTrunk;
+    const showDhwCirc = this._hasDhwCirc();
+    const circPump = showDhwCirc && this._on("dhw_circ_pump");
+    const circMode = this._st("dhw_circ_mode");
+    const circModeTxt = circMode ? BHC_MODE_LABELS[circMode.state] || circMode.state : "";
 
     const flame = burner
       ? `<g class="flame-anim"><path d="M145 405c0-22 14-38 30-50 18 12 28 30 28 49 0 22-14 36-29 36s-29-14-29-35z" fill="#f97316"/>
@@ -304,6 +327,10 @@ class BuderusHeatCard extends HTMLElement {
         ${this._pipe("M 450 690 H 650", true, hc2Pump, this._mixerColor(this._color(hc2Flow)))}
         ${this._pipe("M 650 750 H 290 V 575", false, hc2Pump)}
         ${this._pipe("M 430 750 V 710", false, hc2Pump)}` : ""}
+
+      <!-- WW-Zirkulation: Speicher -> Zapfstellen -> Pumpe -> Speicher -->
+      ${showDhwCirc ? `${this._pipe("M 570 180 H 625 V 55 H 680", true, circPump)}
+        ${this._pipe("M 680 105 H 640 V 250 H 570", false, circPump)}` : ""}
 
       <!-- Sonne + Kollektor -->
       ${showSolar ? `<g transform="translate(905,40)" class="${solarActive ? "sun-on" : "sun"}">
@@ -356,6 +383,8 @@ class BuderusHeatCard extends HTMLElement {
       ${showSolar ? this._pump(700, 300, "solar_pump", solarActive, -90) : ""}
       ${showHc2 ? this._mixer(430, 690, hc2Pump) : ""}
       ${showHc2 ? this._pump(560, 690, hc2PumpKey, hc2Pump, 0) : ""}
+      ${showDhwCirc ? this._tap(680, 70, circPump) : ""}
+      ${showDhwCirc ? this._pump(640, 210, "dhw_circ_pump", circPump, 90) : ""}
 
       <!-- Werte -->
       ${this._pill(110, 70, "outside", this._label("outside", "Außen"), this._temp("outside"), { color: this._color(this._num("outside")) })}
@@ -371,6 +400,7 @@ class BuderusHeatCard extends HTMLElement {
         : this._pill(870, 330, "flow", this._label("flow", "Vorlauf"), `${this._temp("flow")}${this._num("flow_target") !== null ? ` / ${Math.round(this._num("flow_target"))}°` : ""}`, { w: 150, color: this._color(this._num("flow")) })}
       ${this._pill(620, 615, "heating_pump_mod", this._label("heating_pump", "Heizkreispumpe"), heatPump ? `an · ${this._pct("heating_pump_mod")}` : "aus", { w: 140, active: heatPump, color: heatPump ? "#16a34a" : "var(--bhc-muted)" })}
       ${showHeater ? this._pill(352, 338, this._config.entities.heater ? "heater" : "heater_power", this._label("heater", "Heizstab"), heaterOn ? `an${this._power("heater_power") ? " · " + this._power("heater_power") : ""}` : "aus", { w: 128, active: heaterOn, color: heaterOn ? "#ea580c" : "var(--bhc-muted)" }) : ""}
+      ${showDhwCirc ? this._pill(680, 150, "dhw_circ_pump", this._label("dhw_circ", "WW-Zirkulation"), circPump ? `an${circModeTxt ? " · " + circModeTxt : ""}` : (circModeTxt || "aus"), { w: 130, active: circPump, color: circPump ? "#ef4444" : "var(--bhc-muted)" }) : ""}
       ${showHc2 ? `${this._pill(430, 820, "hc2_mixer", this._label("hc2_mixer", "Mischer"), this._pct("hc2_mixer") || "–", { w: 120 })}
         ${this._pill(560, 820, e.hc2_pump_mod ? "hc2_pump_mod" : "hc2_pump", this._label("hc2_pump", "FBH-Pumpe"), hc2Pump ? `an${this._pct("hc2_pump_mod") ? " · " + this._pct("hc2_pump_mod") : ""}` : "aus", { w: 120, active: hc2Pump, color: hc2Pump ? "#16a34a" : "var(--bhc-muted)" })}
         ${hc2Idle
@@ -500,6 +530,8 @@ const BHC_EDITOR_SECTIONS = [
       ["tank_bottom", BHC_NUM_DOMAINS, "Speicher unten", "Tank bottom"],
       ["charge_pump", BHC_ONOFF_DOMAINS, "Speicherladepumpe (an/aus)", "Charge pump (on/off)"],
       ["dhw_charging", BHC_ONOFF_DOMAINS, "WW-Ladung aktiv", "DHW charging active"],
+      ["dhw_circ_pump", BHC_ONOFF_DOMAINS, "Zirkulationspumpe (an/aus)", "Circulation pump (on/off)"],
+      ["dhw_circ_mode", ["sensor", "select", "input_select"], "Zirkulation Betriebsart", "Circulation mode"],
     ],
   },
   {
@@ -527,6 +559,7 @@ const BHC_LABEL_KEYS = [
   ["heating_pump", "Heizkreispumpe"], ["heater", "Heizstab"],
   ["hc2_circuit", "Fußbodenheizung"], ["hc2_flow", "Vorlauf FBH"], ["hc2_pump", "FBH-Pumpe"], ["hc2_mixer", "Mischer"],
   ["hc2_mode", "Betriebsart FBH"],
+  ["dhw_circ", "WW-Zirkulation"],
 ];
 
 class BuderusHeatCardEditor extends HTMLElement {
