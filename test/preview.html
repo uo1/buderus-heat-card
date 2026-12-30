@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Buderus Heat Card — preview harness</title>
+  <style>
+    :root {
+      --primary-background-color: #fafafa;
+      --card-background-color: #ffffff;
+      --primary-text-color: #1c1c1c;
+      --secondary-text-color: #6b7280;
+    }
+    html.dark {
+      --primary-background-color: #111418;
+      --card-background-color: #1c2026;
+      --primary-text-color: #e6e7ea;
+      --secondary-text-color: #94a3b8;
+    }
+    html, body { margin: 0; padding: 0; background: var(--primary-background-color); color: var(--primary-text-color); font-family: Roboto, "Segoe UI", Arial, sans-serif; }
+    body { padding: 24px; }
+    #frame { max-width: 1040px; margin: 0 auto; }
+    #toolbar { position: fixed; top: 8px; right: 8px; background: var(--card-background-color); color: var(--primary-text-color); padding: 6px 10px; border-radius: 8px; font-size: 12px; opacity: 0.6; }
+    #toolbar a { color: inherit; margin-right: 8px; }
+    body.shot #toolbar { display: none; }
+    @media print { #toolbar { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="frame"></div>
+  <div id="toolbar">
+    <span>preset:</span>
+    <a href="?preset=minimum">minimum</a>
+    <a href="?preset=full">full</a>
+    <span>| theme:</span>
+    <a href="?preset=full&amp;theme=dark">dark</a>
+    <a href="?preset=full&amp;theme=light">light</a>
+    <span>| mode:</span>
+    <a href="?preset=full&amp;mode=active">active</a>
+    <a href="?preset=full&amp;mode=idle">idle</a>
+  </div>
+
+  <script>
+    // Stand-in for Home Assistant's ha-card wrapper. Registering it globally lets
+    // the custom element the plugin writes inside its shadow DOM get a sensible
+    // default box.
+    customElements.define("ha-card", class extends HTMLElement {
+      constructor() {
+        super();
+        this.style.cssText = "display:block;background:var(--card-background-color);color:var(--primary-text-color);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.18);";
+      }
+    });
+
+    function s(state, attrs) { return { state: String(state), attributes: attrs || {} }; }
+
+    const FULL_ENTITIES = {
+      outside: "sensor.outside",
+      boiler_temp: "sensor.boiler_temp",
+      burner: "binary_sensor.burner",
+      burner_power: "sensor.burner_power",
+      flow: "sensor.flow",
+      flow_target: "sensor.flow_target",
+      heating_pump: "binary_sensor.heating_pump",
+      heating_pump_mod: "sensor.heating_pump_mod",
+      dhw_charging: "binary_sensor.dhw_charging",
+      charge_pump: "binary_sensor.charge_pump",
+      tank_top: "sensor.tank_top",
+      tank_bottom: "sensor.tank_bottom",
+      collector: "sensor.collector",
+      solar_pump: "binary_sensor.solar_pump",
+      solar_pump_mod: "sensor.solar_pump_mod",
+      mode: "sensor.mode",
+      heater: "switch.heater",
+      heater_power: "sensor.heater_power",
+      hc2_flow: "sensor.hc2_flow",
+      hc2_flow_target: "sensor.hc2_flow_target",
+      hc2_pump: "binary_sensor.hc2_pump",
+      hc2_pump_mod: "sensor.hc2_pump_mod",
+      hc2_mixer: "sensor.hc2_mixer",
+      hc2_mode: "sensor.hc2_mode",
+      dhw_circ_pump: "binary_sensor.dhw_circ_pump",
+      dhw_circ_mode: "sensor.dhw_circ_mode",
+    };
+
+    const FULL_ACTIVE = {
+      states: {
+        "sensor.outside": s(-2.4),
+        "sensor.boiler_temp": s(68.5),
+        "binary_sensor.burner": s("on"),
+        "sensor.burner_power": s(42),
+        "sensor.flow": s(54.2),
+        "sensor.flow_target": s(58),
+        "binary_sensor.heating_pump": s("on"),
+        "sensor.heating_pump_mod": s(85),
+        "binary_sensor.dhw_charging": s("on"),
+        "binary_sensor.charge_pump": s("on"),
+        "sensor.tank_top": s(52.1),
+        "sensor.tank_bottom": s(38.4),
+        "sensor.collector": s(71.6),
+        "binary_sensor.solar_pump": s("on"),
+        "sensor.solar_pump_mod": s(60),
+        "sensor.mode": s("day"),
+        "switch.heater": s("on"),
+        "sensor.heater_power": s(1800, { unit_of_measurement: "W" }),
+        "sensor.hc2_flow": s(32.1),
+        "sensor.hc2_flow_target": s(35),
+        "binary_sensor.hc2_pump": s("on"),
+        "sensor.hc2_pump_mod": s(45),
+        "sensor.hc2_mixer": s(55),
+        "sensor.hc2_mode": s("day"),
+        "binary_sensor.dhw_circ_pump": s("on"),
+        "sensor.dhw_circ_mode": s("1x3min"),
+      },
+    };
+
+    const FULL_IDLE = {
+      states: {
+        "sensor.outside": s(8.2),
+        "sensor.boiler_temp": s(42.3),
+        "binary_sensor.burner": s("off"),
+        "sensor.burner_power": s(0),
+        "sensor.flow": s(28.5),
+        "sensor.flow_target": s(0),
+        "binary_sensor.heating_pump": s("off"),
+        "sensor.heating_pump_mod": s(0),
+        "binary_sensor.dhw_charging": s("off"),
+        "binary_sensor.charge_pump": s("off"),
+        "sensor.tank_top": s(49.8),
+        "sensor.tank_bottom": s(32.1),
+        "sensor.collector": s(14.6),
+        "binary_sensor.solar_pump": s("off"),
+        "sensor.solar_pump_mod": s(0),
+        "sensor.mode": s("night"),
+        "switch.heater": s("off"),
+        "sensor.heater_power": s(0, { unit_of_measurement: "W" }),
+        "sensor.hc2_flow": s(22.1),
+        "sensor.hc2_flow_target": s(0),
+        "binary_sensor.hc2_pump": s("off"),
+        "sensor.hc2_pump_mod": s(0),
+        "sensor.hc2_mixer": s(0),
+        "sensor.hc2_mode": s("night"),
+        "binary_sensor.dhw_circ_pump": s("off"),
+        "sensor.dhw_circ_mode": s("off"),
+      },
+    };
+
+    const MIN_ENTITIES = {
+      boiler_temp: "sensor.boiler_temp",
+      burner: "binary_sensor.burner",
+      flow: "sensor.flow",
+      heating_pump: "binary_sensor.heating_pump",
+      charge_pump: "binary_sensor.charge_pump",
+      tank_top: "sensor.tank_top",
+    };
+
+    const MIN_HASS = {
+      states: {
+        "sensor.boiler_temp": s(65.0),
+        "binary_sensor.burner": s("on"),
+        "sensor.flow": s(52.5),
+        "binary_sensor.heating_pump": s("on"),
+        "binary_sensor.charge_pump": s("on"),
+        "sensor.tank_top": s(50.2),
+      },
+    };
+
+    const PRESETS = {
+      minimum: { entities: MIN_ENTITIES, active: MIN_HASS, idle: MIN_HASS },
+      full: { entities: FULL_ENTITIES, active: FULL_ACTIVE, idle: FULL_IDLE },
+    };
+
+    const params = new URLSearchParams(location.search);
+    const preset = PRESETS[params.get("preset") || "full"] || PRESETS.full;
+    const theme = params.get("theme") || "dark";
+    const mode = params.get("mode") || "active";
+    if (theme === "dark") document.documentElement.classList.add("dark");
+    if (params.get("shot") === "1") document.body.classList.add("shot");
+
+    const hass = mode === "idle" ? preset.idle : preset.active;
+    const config = { title: "Heizungsanlage", entities: preset.entities };
+
+    // Load the plugin, then mount the card. Marker lets a renderer know when to shoot.
+    const script = document.createElement("script");
+    script.src = "../dist/buderus-heat-card.js";
+    script.onload = () => {
+      const card = document.createElement("buderus-heat-card");
+      card.setConfig(config);
+      card.hass = hass;
+      document.getElementById("frame").appendChild(card);
+      // Give layout a tick, then mark ready.
+      requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.ready = "1"));
+    };
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>
