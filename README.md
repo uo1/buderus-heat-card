@@ -36,12 +36,12 @@ Minimum shows the bare-bones configuration — only boiler, heating circuit and 
 
 Installing via [HACS](https://hacs.xyz) is the recommended way: you get update notifications and the dashboard resource is registered automatically.
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pasimatics&repository=buderus-heat-card&category=plugin)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=uo1&repository=buderus-heat-card&category=plugin)
 
 Click the button above, or add it manually:
 
 1. Open **HACS** → three-dot menu → **Custom repositories**
-2. Add `https://github.com/pasimatics/buderus-heat-card` with category **Dashboard**
+2. Add `https://github.com/uo1/buderus-heat-card` with category **Dashboard**
 3. Install **Buderus Heat Card** and reload the browser
 
 ### Manual
