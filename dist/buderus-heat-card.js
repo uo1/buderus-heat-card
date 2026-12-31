@@ -291,8 +291,8 @@ class BuderusHeatCard extends HTMLElement {
     const circModeTxt = circMode ? BHC_MODE_LABELS[circMode.state] || circMode.state : "";
 
     const flame = burner
-      ? `<g class="flame-anim"><path d="M145 405c0-22 14-38 30-50 18 12 28 30 28 49 0 22-14 36-29 36s-29-14-29-35z" fill="#f97316"/>
-         <path d="M163 398c0-11 7-21 14-27 10 7 15 17 15 27 0 13-8 21-15 21s-14-8-14-21z" fill="#fde68a"/></g>`
+      ? `<g class="flame-anim"><path d="M121 405c0-22 14-38 30-50 18 12 28 30 28 49 0 22-14 36-29 36s-29-14-29-35z" fill="#f97316"/>
+         <path d="M139 398c0-11 7-21 14-27 10 7 15 17 15 27 0 13-8 21-15 21s-14-8-14-21z" fill="#fde68a"/></g>`
       : `<path d="M135 395h30" stroke="var(--bhc-muted)" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
 
     const modeSt = this._st("mode");
@@ -326,15 +326,15 @@ class BuderusHeatCard extends HTMLElement {
 
       <!-- Heizkreis: Kessel -> Heizkörper -->
       ${showHc2
-        ? `${this._pipe("M 235 400 H 320 V 550", true, trunkActive)}
-           ${this._pipe("M 320 550 H 760 V 440 H 820", true, heatPump)}
+        ? `${this._pipe("M 235 400 H 320 V 540", true, trunkActive)}
+           ${this._pipe("M 320 540 H 760 V 440 H 820", true, heatPump)}
            <g mask="url(#bhcHop)">${this._pipe("M 980 510 H 992 V 575 H 290", false, heatPump)}</g>
            ${this._pipe("M 290 575 V 440 H 235", false, trunkActive)}`
-        : `${this._pipe("M 235 400 H 320 V 550 H 760 V 440 H 820", true, heatPump)}
+        : `${this._pipe("M 235 400 H 320 V 540 H 760 V 440 H 820", true, heatPump)}
            ${this._pipe("M 980 510 H 992 V 575 H 290 V 440 H 235", false, heatPump)}`}
 
       <!-- Heizkreis 2: Abzweig -> Mischer -> Pumpe -> Fußbodenheizung -> Rücklauf (Bypass zum Mischer) -->
-      ${showHc2 ? `${this._pipe("M 320 550 V 690 H 410", true, hc2Pump)}
+      ${showHc2 ? `${this._pipe("M 320 540 V 690 H 410", true, hc2Pump)}
         ${this._pipe("M 450 690 H 650", true, hc2Pump, this._mixerColor(this._color(hc2Flow)))}
         ${this._pipe("M 650 750 H 290 V 575", false, hc2Pump)}
         ${this._pipe("M 430 750 V 710", false, hc2Pump)}` : ""}
@@ -355,7 +355,7 @@ class BuderusHeatCard extends HTMLElement {
 
       <!-- Speicher -->
       <g class="${e.tank_top ? "click" : ""}" data-entity="${bhcEsc(e.tank_top)}">
-        <rect x="430" y="140" width="140" height="340" rx="70" fill="url(#bhcTank)" stroke="var(--bhc-stroke)" stroke-width="4"/>
+        <rect x="430" y="140" width="140" height="330" rx="70" fill="url(#bhcTank)" stroke="var(--bhc-stroke)" stroke-width="4"/>
         <path d="M 430 220 C 470 220 470 235 505 235 S 540 250 505 250 S 470 280 430 280" fill="none" stroke="${chargeActive ? "#ef4444" : "var(--bhc-off)"}" stroke-width="6" stroke-linecap="round"/>
         ${showSolar ? `<path d="M 570 360 C 530 360 530 375 495 375 S 460 390 495 390 S 530 410 570 410" fill="none" stroke="${solarActive ? "#f59e0b" : "var(--bhc-off)"}" stroke-width="6" stroke-linecap="round"/>` : ""}
       </g>
@@ -384,8 +384,8 @@ class BuderusHeatCard extends HTMLElement {
 
       <!-- Pumpen -->
       ${this._pump(330, 220, "charge_pump", chargeActive, 0)}
-      ${this._pump(620, 550, "heating_pump", heatPump, 0)}
-      ${showSolar ? this._pump(795, 300, "solar_pump", solarActive, -90) : ""}
+      ${this._pump(620, 540, "heating_pump", heatPump, 0)}
+      ${showSolar ? this._pump(795, 285, "solar_pump", solarActive, -90) : ""}
       ${showHc2 ? this._mixer(430, 690, hc2Pump) : ""}
       ${showHc2 ? this._pump(560, 690, hc2PumpKey, hc2Pump, 0) : ""}
       ${this._tap(680, 130, circPump)}
@@ -397,9 +397,9 @@ class BuderusHeatCard extends HTMLElement {
       ${this._pill(150, 530, "burner_power", this._label("burner", "Brenner"), burner ? `an · ${this._pct("burner_power") || ""}` : "aus", { active: burner, color: burner ? "#ea580c" : "var(--bhc-muted)" })}
       ${this._pill(330, 155, "charge_pump", this._label("charge", "WW-Ladung"), chargeActive ? "aktiv" : "aus", { active: chargeActive, color: chargeActive ? "#16a34a" : "var(--bhc-muted)" })}
       ${this._pill(500, 70, "tank_top", this._label("tank_top", "Speicher oben"), this._temp("tank_top"), { w: 140, color: this._color(top) })}
-      ${this._pill(500, 515, "tank_bottom", this._label("tank_bottom", "Speicher unten"), this._temp("tank_bottom"), { w: 140, color: this._color(bottom) })}
+      ${this._pill(500, 505, "tank_bottom", this._label("tank_bottom", "Speicher unten"), this._temp("tank_bottom"), { w: 140, color: this._color(bottom) })}
       ${showSolar ? this._pill(900, 215, "collector", this._label("collector", "Kollektor"), this._temp("collector"), { color: this._color(this._num("collector")) }) : ""}
-      ${showSolar ? this._pill(900, 268, "solar_pump_mod", this._label("solar_pump", "Solarpumpe"), solarActive ? `an · ${this._pct("solar_pump_mod")}` : "aus", { w: 120, active: solarActive, color: solarActive ? "#16a34a" : "var(--bhc-muted)" }) : ""}
+      ${showSolar ? this._pill(900, 285, "solar_pump_mod", this._label("solar_pump", "Solarpumpe"), solarActive ? `an · ${this._pct("solar_pump_mod")}` : "aus", { w: 120, active: solarActive, color: solarActive ? "#16a34a" : "var(--bhc-muted)" }) : ""}
       ${circuitIdle
         ? this._pill(900, 355, "flow", this._label("circuit", "Heizkreis"), chargeActive ? "WW-Vorrang" : "aus", { w: 150, color: "var(--bhc-muted)" })
         : this._pill(900, 355, "flow", this._label("flow", "Vorlauf"), `${this._temp("flow")}${this._num("flow_target") !== null ? ` / ${Math.round(this._num("flow_target"))}°` : ""}`, { w: 150, color: this._color(this._num("flow")) })}
@@ -456,7 +456,7 @@ class BuderusHeatCard extends HTMLElement {
       .display { font:800 22px var(--paper-font-body1_-_font-family, Roboto, sans-serif); text-anchor:middle; }
       .click { cursor:pointer; }
       .click:hover { filter:brightness(1.08); }
-      .flame-anim { transform-origin:175px 440px; animation:bhcFlame 1.2s ease-in-out infinite; }
+      .flame-anim { transform-origin:151px 440px; animation:bhcFlame 1.2s ease-in-out infinite; }
       @keyframes bhcFlame { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07,1.12); } }
       .heater-on { filter:drop-shadow(0 0 6px rgba(249,115,22,.8)); animation:bhcGlow 1.6s ease-in-out infinite; }
       @keyframes bhcGlow { 0%,100% { opacity:1; } 50% { opacity:.75; } }
