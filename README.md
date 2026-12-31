@@ -4,21 +4,17 @@ Animated all-in-one heating schematic card for Home Assistant: boiler, heating c
 
 **Read-only by design:** tapping an element only opens the more-info dialog. The card never calls a service, so it cannot change anything on your heating system.
 
-![Active](images/preview-active.png)
+![Full setup, active](images/preview-active.png)
 
 ## Examples
 
-| Idle | Light theme |
-|---|---|
-| ![Idle](images/preview-idle.png) | ![Light theme](images/preview-light.png) |
+The full setup above shows every supported section active: boiler, heating circuit, second mixed circuit (underfloor heating), DHW tank with electric heater and circulation pump, and solar thermal.
 
-| Heating element in the tank | Without solar thermal |
-|---|---|
-| ![Heating element in the tank](images/preview-heater-tank.png) | ![Without solar thermal](images/preview-no-solar.png) |
+| Minimum setup | Idle | Light theme |
+|---|---|---|
+| ![Minimum setup](images/preview-minimum.png) | ![Full setup, all pumps off](images/preview-idle.png) | ![Full setup, light theme](images/preview-light.png) |
 
-| Second heating circuit with mixer (underfloor heating) |
-|---|
-| ![Second heating circuit with mixer](images/preview-hc2.png) |
+Minimum shows the bare-bones configuration — only boiler, heating circuit and tank top; every optional section is auto-hidden. Idle and Light theme both use the full configuration.
 
 ## Features
 
@@ -26,6 +22,7 @@ Animated all-in-one heating schematic card for Home Assistant: boiler, heating c
 - Charging circuit (boiler → upper heat exchanger of the tank)
 - Optional solar circuit (collector → solar pump → lower heat exchanger)
 - Optional electric heating element in the DHW tank (e.g. for PV surplus)
+- Optional DHW circulation pump loop (tank → taps → pump → tank), with mode
 - Heating circuit with pump and radiator, flow actual / target
 - Optional second heating circuit with mixer, e.g. underfloor heating (mixer position, pump, flow actual / target, mode)
 - Tank colored by top and bottom temperature
@@ -116,8 +113,10 @@ The entity IDs above are the EMS-ESP defaults (boiler, RC30/RC35 thermostat, SM1
 | `hc2_pump` / `hc2_pump_mod` | heating circuit 2 pump on/off / modulation | pump + value |
 | `hc2_mixer` | mixer valve position (%) | mixer + value |
 | `hc2_mode` | heating circuit 2 mode (day/night) | value |
+| `dhw_circ_pump` | DHW circulation pump (on/off) | pump + status pill (optional) |
+| `dhw_circ_mode` | DHW circulation operating mode | mode in the status pill |
 
-Label keys: `outside`, `mode`, `burner`, `charge`, `tank_top`, `tank_bottom`, `collector`, `solar_pump`, `flow`, `circuit`, `heating_pump`, `heater`, `hc2_circuit`, `hc2_flow`, `hc2_pump`, `hc2_mixer`, `hc2_mode`.
+Label keys: `outside`, `mode`, `burner`, `charge`, `tank_top`, `tank_bottom`, `collector`, `solar_pump`, `flow`, `circuit`, `heating_pump`, `heater`, `hc2_circuit`, `hc2_flow`, `hc2_pump`, `hc2_mixer`, `hc2_mode`, `dhw_circ`.
 
 ### Second heating circuit with mixer
 
@@ -135,6 +134,18 @@ entities:
 ```
 
 Adjust the entity IDs to your installation.
+
+### DHW circulation pump
+
+If the installation has a hot-water circulation pump that keeps the DHW pipe up to the taps warm, set `dhw_circ_pump` (optionally `dhw_circ_mode`). A small supply/return loop is drawn between the tank and a tap icon, with the pump on the return pipe; it animates while the pump is running.
+
+```yaml
+entities:
+  dhw_circ_pump: binary_sensor.boiler_dhw_circpump
+  dhw_circ_mode: sensor.boiler_dhw_circmode
+```
+
+The mode text (e.g. `off`, `on`, `1x3min`) is appended to the status pill when `dhw_circ_mode` is set.
 
 ### Example without solar thermal, with heating element in the tank
 
@@ -155,4 +166,4 @@ The heating element is shown as active when `heater` is on, or – if only `heat
 
 ## Deutsch
 
-Animierte Home-Assistant-Karte mit dem Gesamtschema der Heizungsanlage: Kessel, Heizkreis, optionaler zweiter Heizkreis mit Mischer (z. B. Fußbodenheizung), Warmwasserspeicher und Solarthermie in einer Ansicht. Gedacht für Buderus/Bosch-Anlagen über EMS-ESP. Die Karte lässt sich komplett über den visuellen Editor einrichten (Entitäten nach Bereichen, Titel, Solarthermie und Heizkreis 2 jeweils automatisch/immer/aus, Animation, eigene Beschriftungen); die Editor-Oberfläche ist auf Deutsch, bei anderer HA-Sprache auf Englisch. Empfohlene Installation über HACS (siehe oben). Die Karte ist eine reine Anzeige: Antippen öffnet nur das Info-Fenster, es werden keine Dienste aufgerufen.
+Animierte Home-Assistant-Karte mit dem Gesamtschema der Heizungsanlage: Kessel, Heizkreis, optionaler zweiter Heizkreis mit Mischer (z. B. Fußbodenheizung), Warmwasserspeicher mit optionaler Zirkulationspumpe und Solarthermie in einer Ansicht. Gedacht für Buderus/Bosch-Anlagen über EMS-ESP. Die Karte lässt sich komplett über den visuellen Editor einrichten (Entitäten nach Bereichen, Titel, Solarthermie und Heizkreis 2 jeweils automatisch/immer/aus, Animation, eigene Beschriftungen); die Editor-Oberfläche ist auf Deutsch, bei anderer HA-Sprache auf Englisch. Empfohlene Installation über HACS (siehe oben). Die Karte ist eine reine Anzeige: Antippen öffnet nur das Info-Fenster, es werden keine Dienste aufgerufen.
